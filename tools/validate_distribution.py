@@ -81,7 +81,7 @@ markers = [
     'MEDICAL_CONTROL_AGENTS_V1',
     'src="web-knowledge.js"',
     'src="web-knowledge-ui.js"',
-    'src="imaging-pro.js"',
+    'src="imaging-pro.js?rev=3"',
 ]
 for marker in markers:
     if marker not in index:
@@ -98,7 +98,7 @@ if quant_start >= 0 and finish_start >= 0:
         if field not in finish_body:
             errors.append('production report metadata missing ' + field)
 
-for asset in ['./web-knowledge.js', './web-knowledge-ui.js', './imaging-pro.js']:
+for asset in ['./web-knowledge.js', './web-knowledge-ui.js', './imaging-pro.js?rev=3']:
     if asset not in sw:
         errors.append('service worker does not precache ' + asset)
 

@@ -31,7 +31,7 @@ test('install preloads the new DICOM module before replacing the old shell', asy
     h.listeners.install({ waitUntil(p) { promise = p; } });
     await promise;
     assert.match(h.opened[0], /-research3$/);
-    assert.ok(h.critical.some(r => r.url.endsWith('/imaging-pro.js') && r.cache === 'reload'));
+    assert.ok(h.critical.some(r => r.url.endsWith('/imaging-pro.js?rev=3') && r.cache === 'reload'));
     assert.equal(h.context.activated, true);
 });
 test('service worker never intercepts inference, patient endpoints, authorized requests or query URLs', async () => {
@@ -40,6 +40,7 @@ test('service worker never intercepts inference, patient endpoints, authorized r
         new Request('https://api.mistral.ai/v1/models'),
         new Request('https://example.test/medicalvisionproai/patients/1'),
         new Request('https://example.test/medicalvisionproai/index.html?patient=1'),
+        new Request('https://example.test/medicalvisionproai/imaging-pro.js?patient=1'),
         new Request('https://example.test/medicalvisionproai/index.html', { headers: { Authorization: 'Bearer test' } }),
         new Request('https://private.test/v1/chat/completions', { method: 'POST' })
     ]) {

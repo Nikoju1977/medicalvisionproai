@@ -5,14 +5,14 @@ const SHELL = 'medvision-shell-' + BUILD + '-research3';
 const VENDOR = 'medvision-vendor-' + BUILD;
 const PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
     './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png',
-    './web-knowledge.js', './web-knowledge-ui.js', './imaging-pro.js'];
+    './web-knowledge.js', './web-knowledge-ui.js', './imaging-pro.js?rev=3'];
 const shellURLs = new Set(PRECACHE.map(path => new URL(path, self.registration.scope).href));
 const vendorURLs = new Set(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js']);
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(SHELL).then(async cache => {
         // Keep the previous offline version if the replacement shell cannot load.
-        const critical = ['./', './index.html', './imaging-pro.js'];
+        const critical = ['./', './index.html', './imaging-pro.js?rev=3'];
         await cache.addAll(critical.map(path => new Request(path, { cache: 'reload' })));
         await Promise.all(PRECACHE.filter(path => !critical.includes(path)).map(path => cache.add(new Request(path, { cache: 'reload' })).catch(() => {})));
         await self.skipWaiting();

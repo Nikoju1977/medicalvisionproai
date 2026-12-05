@@ -70,7 +70,7 @@ REQUIRED_MARKERS = [
     'provenance: rep.provenance ||',
     'src="web-knowledge.js"',
     'src="web-knowledge-ui.js"',
-    'src="imaging-pro.js"',
+    'src="imaging-pro.js?rev=3"',
 ]
 
 def run_tool(name):
