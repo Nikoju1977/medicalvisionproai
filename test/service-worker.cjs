@@ -5,11 +5,11 @@ const fs = require('node:fs');
 const source = fs.readFileSync('sw.js', 'utf8');
 
 function worker() {
-    const listeners = {}, puts = [], deleted = [];
+    const listeners = {}, puts = [], deleted = [], opened = [], critical = [];
     let fail = false;
     const entries = new Map();
     const cache = {
-        addAll: async () => { if (fail) throw new Error('Offline'); }, add: async () => {},
+        addAll: async requests => { if (fail) throw new Error('Offline'); critical.push(...requests); }, add: async () => {},
         match: async request => entries.get(typeof request === 'string' ? request : request.url),
         put: async (request, response) => { puts.push(request.url); entries.set(request.url, response); }
     };
@@ -18,14 +18,22 @@ function worker() {
         self: { registration: { scope: 'https://example.test/medicalvisionproai/' },
             addEventListener: (name, fn) => { listeners[name] = fn; },
             skipWaiting: () => { context.activated = true; }, clients: { claim() {} } },
-        caches: { open: async () => cache, keys: async () => ['medvision-shell-old', 'other-app-cache'], delete: async k => { deleted.push(k); } },
+        caches: { open: async name => { opened.push(name); return cache; }, keys: async () => ['medvision-shell-old', 'other-app-cache'], delete: async k => { deleted.push(k); } },
         fetch: async () => { if (fail) throw new Error('Offline'); return new Response('shell'); }
     };
     // Browser Request accepts relative URLs; Node Request requires absolute URLs.
     context.Request = class extends Request { constructor(input, init) { super(new URL(input, context.self.registration.scope), init); } };
     vm.runInNewContext(source, context);
-    return { listeners, puts, deleted, cache, entries, context, offline() { fail = true; } };
+    return { listeners, puts, deleted, opened, critical, cache, entries, context, offline() { fail = true; } };
 }
+test('install preloads the new DICOM module before replacing the old shell', async () => {
+    const h = worker(); let promise;
+    h.listeners.install({ waitUntil(p) { promise = p; } });
+    await promise;
+    assert.match(h.opened[0], /-research3$/);
+    assert.ok(h.critical.some(r => r.url.endsWith('/imaging-pro.js') && r.cache === 'reload'));
+    assert.equal(h.context.activated, true);
+});
 test('service worker never intercepts inference, patient endpoints, authorized requests or query URLs', async () => {
     const h = worker();
     for (const request of [

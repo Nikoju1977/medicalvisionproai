@@ -631,9 +631,10 @@ function injectUI() {
     dicomInput.accept = '.dcm,application/dicom';
     dicomButton.addEventListener('click', () => dicomInput.click());
     dicomInput.addEventListener('change', () => {
-        const files = dicomInput.files;
+        // Resetting the input clears its live FileList in Chromium.
+        const files = Array.from(dicomInput.files || []);
         dicomInput.value = '';
-        loadFiles(files);
+        return loadFiles(files);
     });
     actions.insertBefore(dicomButton, imageInput.closest('.file-pick')?.nextSibling || imageInput.nextSibling);
     actions.insertBefore(dicomInput, dicomButton.nextSibling);

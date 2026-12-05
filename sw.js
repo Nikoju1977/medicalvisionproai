@@ -1,7 +1,7 @@
 /* Cache only the application shell. Never cache API responses or patient data. */
 'use strict';
 const BUILD = 'v17.1.5';
-const SHELL = 'medvision-shell-' + BUILD + '-research2';
+const SHELL = 'medvision-shell-' + BUILD + '-research3';
 const VENDOR = 'medvision-vendor-' + BUILD;
 const PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
     './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png',
@@ -12,8 +12,9 @@ const vendorURLs = new Set(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(SHELL).then(async cache => {
         // Keep the previous offline version if the replacement shell cannot load.
-        await cache.addAll(['./', './index.html'].map(path => new Request(path, { cache: 'reload' })));
-        await Promise.all(PRECACHE.slice(2).map(path => cache.add(new Request(path, { cache: 'reload' })).catch(() => {})));
+        const critical = ['./', './index.html', './imaging-pro.js'];
+        await cache.addAll(critical.map(path => new Request(path, { cache: 'reload' })));
+        await Promise.all(PRECACHE.filter(path => !critical.includes(path)).map(path => cache.add(new Request(path, { cache: 'reload' })).catch(() => {})));
         await self.skipWaiting();
     }));
 });

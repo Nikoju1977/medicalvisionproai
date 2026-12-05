@@ -121,3 +121,48 @@ test('Imaging Pro refuses compressed transfer syntaxes instead of mis-decoding t
         /RLE|Transfer Syntax/
     );
 });
+
+test('DICOM picker reads the live FileList before resetting and accepts the same file again', async () => {
+    const { createCanvas } = require('@napi-rs/canvas');
+    const nodes = new Map();
+    const node = () => ({
+        listeners: {}, addEventListener(type, cb) { this.listeners[type] = cb; },
+        setAttribute() {}, closest() { return null; }, querySelectorAll() { return []; }
+    });
+    const canvas = () => Object.assign(createCanvas(240, 240), node(), {
+        getBoundingClientRect() { return { width: 240, height: 240 }; }
+    });
+    const actions = { insertBefore(el) { if (el.id) nodes.set(el.id, el); } };
+    nodes.set('fIn', Object.assign(node(), { parentElement: actions,
+        closest(selector) { return selector === '.cd' ? this : null; },
+        insertAdjacentElement(_where, panel) {
+            nodes.set(panel.id, panel);
+            for (const [, id] of panel.innerHTML.matchAll(/id="([^"]+)"/g)) {
+                nodes.set(id, /^mvi-(axial|coronal|sagittal)$/.test(id) ? canvas() : node());
+            }
+        }
+    }));
+    const doc = { readyState: 'complete', head: { appendChild() {} },
+        getElementById(id) { return nodes.get(id) || null; },
+        createElement(tag) {
+            if (tag === 'canvas') return canvas();
+            if (tag !== 'input') return node();
+            return Object.assign(node(), { files: [] });
+        }
+    };
+    const host = { document: doc, addEventListener() {}, clearInterval() {}, console };
+    vm.runInNewContext(fs.readFileSync('imaging-pro.js', 'utf8'), host);
+    const picker = nodes.get('mvi-dicom-input');
+    Object.defineProperty(picker, 'value', { set(value) { if (!value) this.files.length = 0; } });
+    const raw = makeDicom();
+    const file = { name: 'synthetic.dcm', size: raw.length,
+        arrayBuffer: async () => raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) };
+    for (let i = 0; i < 2; i++) {
+        host.MedVisionImagingPro.state.volume = null;
+        picker.files.push(file);
+        await picker.listeners.change();
+        assert.equal(picker.files.length, 0);
+        assert.equal(host.MedVisionImagingPro.state.volume?.slices.length, 1);
+        assert.match(nodes.get('mvi-status').textContent, /1 fichier/);
+    }
+});
